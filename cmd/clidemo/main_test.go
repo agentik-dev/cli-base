@@ -47,7 +47,9 @@ func TestAllScenesAndAliases(t *testing.T) {
 		scene string
 		want  []string
 	}{
-		{"all", []string{"Motion & Shimmer Lab", "Status & Conformance Dashboard", "Live Install Walk", "Reboot Step Tree", "Refusal & Recovery Card", "Color-Tier & Degradation Matrix"}},
+		{"all", []string{"Front-Door Welcome & Layered Help", "Motion & Shimmer Lab", "Status & Conformance Dashboard", "Live Install Walk", "Reboot Step Tree", "Refusal & Recovery Card", "Color-Tier & Degradation Matrix"}},
+		{"help", []string{"Front-Door Welcome & Layered Help", "Your target on this computer: lab-ops", "vaultctl help inspect", "vaultctl <command> --help"}},
+		{"welcome", []string{"Front-Door Welcome & Layered Help", "vaultctl --context lab-ops status"}},
 		{"motion", []string{"Motion & Shimmer Lab", "Stale Read Freeze", "Bounded vs Unbounded Progress", "DEC 2026 sync frames="}},
 		{"shimmer", []string{"Motion & Shimmer Lab", "Shimmer Wave Across Color Tiers"}},
 		{"live", []string{"Motion & Shimmer Lab", "Active Live Region"}},

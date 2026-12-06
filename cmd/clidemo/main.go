@@ -112,7 +112,7 @@ func parseFlags(args []string, errOut io.Writer) (config, error) {
 	var cfg config
 	fs := flag.NewFlagSet("clidemo", flag.ContinueOnError)
 	fs.SetOutput(errOut)
-	fs.StringVar(&cfg.scene, "scene", "all", "scene: all|motion|status|install|reboot|refusal|degrade (aliases: palette|shimmer|tables|trees|bubbles|live)")
+	fs.StringVar(&cfg.scene, "scene", "all", "scene: all|help|motion|status|install|reboot|refusal|degrade (aliases: welcome|palette|shimmer|tables|trees|bubbles|live)")
 	fs.StringVar(&cfg.tier, "tier", "auto", "color tier: auto|truecolor|256|16|none")
 	fs.IntVar(&cfg.width, "width", 0, "terminal width in columns (0 = auto-detect, default 80)")
 	fs.BoolVar(&cfg.ascii, "ascii", false, "force 1-column ASCII glyph fallback")
@@ -142,7 +142,9 @@ func parseFlags(args []string, errOut io.Writer) (config, error) {
 func resolveScenes(name string) ([]string, error) {
 	switch strings.ToLower(strings.TrimSpace(name)) {
 	case "", "all":
-		return []string{"motion", "status", "install", "reboot", "refusal", "degrade"}, nil
+		return []string{"help", "motion", "status", "install", "reboot", "refusal", "degrade"}, nil
+	case "help", "welcome":
+		return []string{"help"}, nil
 	case "motion", "shimmer", "live":
 		return []string{"motion"}, nil
 	case "status", "tables":
@@ -156,7 +158,7 @@ func resolveScenes(name string) ([]string, error) {
 	case "degrade", "palette":
 		return []string{"degrade"}, nil
 	default:
-		return nil, fmt.Errorf("unknown --scene %q (want all|motion|status|install|reboot|refusal|degrade)", name)
+		return nil, fmt.Errorf("unknown --scene %q (want all|help|motion|status|install|reboot|refusal|degrade)", name)
 	}
 }
 
@@ -415,6 +417,8 @@ func run(ctx context.Context, cfg config, stdoutTTY, stdinTTY bool, getenv func(
 			}
 		}
 		switch sc {
+		case "help":
+			err = r.sceneHelp()
 		case "motion":
 			err = r.sceneMotion()
 		case "status":
@@ -433,6 +437,55 @@ func run(ctx context.Context, cfg config, stdoutTTY, stdinTTY bool, getenv func(
 		}
 	}
 	return nil
+}
+
+func (r *runner) sceneHelp() error {
+	w := r.width()
+	if err := r.writeln(render.HeaderBanner(r.m, w, "Front-Door Welcome & Layered Help", "exit 2 welcome + 3-level help")...); err != nil {
+		return err
+	}
+	welcome := render.RenderWelcome(render.WelcomeSpec{
+		Name:    "vaultctl",
+		Version: "0.1.1",
+		State:   term.OK,
+		Summary: "Your target on this computer: ",
+		Targets: []string{"lab-ops"},
+		Commands: []render.WelcomeCmd{
+			{Command: "vaultctl --context lab-ops status", Gloss: "how it is doing, and what is left to do"},
+		},
+		Footers: []render.WelcomeFooter{
+			{Label: "Every command", Command: "vaultctl help"},
+		},
+		CommandOpenings: []string{"vaultctl "},
+	}, r.m, w)
+	if err := r.writeln(strings.TrimSuffix(welcome, "\n")); err != nil {
+		return err
+	}
+	if err := r.blank(); err != nil {
+		return err
+	}
+	idx := render.RenderHelpIndex(render.HelpIndexSpec{
+		Name:       "vaultctl",
+		Tagline:    "the client for the vaultd agent",
+		Version:    "0.1.1",
+		StartTitle: "start here: first setup from this workstation",
+		StartWalk: []render.WelcomeCmd{
+			{Command: "vaultctl versions", Gloss: "which releases this client can install"},
+			{Command: "vaultctl discover", Gloss: "targets on this computer's networks"},
+			{Command: "vaultctl --context <name> status", Gloss: "where the target stands, and what to do"},
+		},
+		Groups: []render.HelpGroupSummary{
+			{Name: "start", Summary: "versions, discover, install, upgrade, uninstall"},
+			{Name: "inspect", Summary: "status, health, hardware, jobs, job, events, watch"},
+			{Name: "flags", Summary: "the global flags and the exit codes"},
+			{Name: "all", Summary: "every command's full text"},
+		},
+		CommandUsage: render.WelcomeCmd{
+			Command: "vaultctl <command> --help",
+			Gloss:   "one command's own usage",
+		},
+	}, r.m, w)
+	return r.writeln(strings.TrimSuffix(idx, "\n"))
 }
 
 func (r *runner) sceneMotion() error {
