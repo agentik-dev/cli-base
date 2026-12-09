@@ -1,0 +1,11 @@
+# .hygiene-allow: <path-glob>: <group>[,<group>]; `*` stays inside one path segment.
+# cli-base's decisions ledger (the files `init` wrote) and the Makefile's `trace` target name the public ledger tool by design.
+.claude/edit-gates: sibling
+.gitattributes: sibling
+CLAUDE.md: sibling
+DECISION[S].md: sibling
+decisions/log.jsonl: sibling
+decisions/proposed/*.md: sibling
+decisions/*.md: sibling
+Makefile: sibling
+.hygiene-allow: sibling

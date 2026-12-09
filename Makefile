@@ -13,9 +13,10 @@ LDFLAGS := -s -w \
   -X $(MODULE)/buildinfo.Built=$(BUILT)
 
 COMMONS_DIR ?= ../agentik-commons
-CHECK_GATES := toolchain fmt vet stdlib emdash hygiene test demo-check
+ACCEPTANCE_REPORT ?= dist/acceptance-cucumber.json
+CHECK_GATES := toolchain fmt vet stdlib emdash hygiene test acceptance demo-check
 
-.PHONY: help toolchain fmt vet stdlib emdash hygiene test demo demo-check build install check
+.PHONY: help toolchain fmt vet stdlib emdash hygiene test acceptance trace demo demo-check build install check
 
 help:  ## list targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | sed 's/:.*## /\t/'
@@ -67,6 +68,19 @@ hygiene:  ## run public-hygiene and readme-top gates when agentik-commons is pre
 
 test:  ## run unit and property tests across all packages
 	CGO_ENABLED=0 go test -count=1 -timeout 5m ./...
+
+acceptance:  ## run features/ with godog (module acceptance/) and write the Cucumber JSON report to $(ACCEPTANCE_REPORT)
+	@mkdir -p $(dir $(ACCEPTANCE_REPORT))
+	cd acceptance && CGO_ENABLED=0 go vet ./...
+	cd acceptance && CGO_ENABLED=0 go test -count=1 -timeout 5m . -args -report=$(abspath $(ACCEPTANCE_REPORT))
+	@echo "acceptance: report $(ACCEPTANCE_REPORT)"
+
+trace:  ## lint the features' tags against the ledger when agentik is on PATH (outside check until ADR 1 is accepted)
+	@if command -v agentik >/dev/null 2>&1; then \
+	  agentik decisions trace --lint; \
+	else \
+	  echo "trace: skipped (agentik not on PATH)"; \
+	fi
 
 demo:  ## run the interactive terminal UX showcase (pass DEMO_FLAGS=... to customize)
 	CGO_ENABLED=0 go run ./cmd/clidemo $(DEMO_FLAGS)
