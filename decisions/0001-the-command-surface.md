@@ -1,9 +1,10 @@
 ---
 adr: 1
 title: The command surface
-status: proposed
+status: accepted
 area: Surface
 date: 2026-12-09
+source: the owner's answer in agentik-hq sitting 2026-12-09-1: accept as worded
 ---
 # ADR 1: The command surface
 
