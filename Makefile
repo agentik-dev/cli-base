@@ -14,7 +14,7 @@ LDFLAGS := -s -w \
 
 COMMONS_DIR ?= ../agentik-commons
 ACCEPTANCE_REPORT ?= dist/acceptance-cucumber.json
-CHECK_GATES := toolchain fmt vet stdlib emdash hygiene test acceptance demo-check
+CHECK_GATES := toolchain fmt vet stdlib emdash hygiene test acceptance trace demo-check
 
 .PHONY: help toolchain fmt vet stdlib emdash hygiene test acceptance trace demo demo-check build install check
 
@@ -75,7 +75,7 @@ acceptance:  ## run features/ with godog (module acceptance/) and write the Cucu
 	cd acceptance && CGO_ENABLED=0 go test -count=1 -timeout 5m . -args -report=$(abspath $(ACCEPTANCE_REPORT))
 	@echo "acceptance: report $(ACCEPTANCE_REPORT)"
 
-trace:  ## lint the features' tags against the ledger when agentik is on PATH (outside check until ADR 1 is accepted)
+trace:  ## lint the features' tags against the ledger when agentik is on PATH
 	@if command -v agentik >/dev/null 2>&1; then \
 	  agentik decisions trace --lint; \
 	else \
