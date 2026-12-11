@@ -75,9 +75,13 @@ acceptance:  ## run features/ with godog (module acceptance/) and write the Cucu
 	cd acceptance && CGO_ENABLED=0 go test -count=1 -timeout 5m . -args -report=$(abspath $(ACCEPTANCE_REPORT))
 	@echo "acceptance: report $(ACCEPTANCE_REPORT)"
 
-trace:  ## lint the features' tags against the ledger when agentik is on PATH
+trace:  ## lint the features' tags against the spec store, or the ledger where no store exists, when agentik is on PATH
 	@if command -v agentik >/dev/null 2>&1; then \
-	  agentik decisions trace --lint; \
+	  if [ -f SPEC.md ]; then \
+	    agentik spec trace --lint; \
+	  else \
+	    agentik decisions trace --lint; \
+	  fi; \
 	else \
 	  echo "trace: skipped (agentik not on PATH)"; \
 	fi

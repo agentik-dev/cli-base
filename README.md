@@ -57,7 +57,7 @@ go run ./cmd/cli-new init vaultctl --module example.com/vaultctl --env-prefix VA
 make check
 ```
 
-`make check` enforces Go toolchain parity (`go1.27.4`), `gofmt`, cross-OS `go vet` (`darwin/arm64`, `linux/amd64`, `linux/arm64`), zero external dependencies (`stdlib`), zero em-dashes, public hygiene, full unit/property tests, and `cmd/clidemo` snapshot checks. Its `acceptance` gate runs the Gherkin scenarios under `features/` with godog, from the separate `acceptance/` module so the library keeps zero dependencies, and writes the Cucumber JSON report to `dist/acceptance-cucumber.json`. Its `trace` gate lints the features' tags against the repo's ledger with the ledger tool when `agentik` is on PATH, and skips otherwise.
+`make check` enforces Go toolchain parity (`go1.27.4`), `gofmt`, cross-OS `go vet` (`darwin/arm64`, `linux/amd64`, `linux/arm64`), zero external dependencies (`stdlib`), zero em-dashes, public hygiene, full unit/property tests, and `cmd/clidemo` snapshot checks. Its `acceptance` gate runs the Gherkin scenarios under `features/` with godog, from the separate `acceptance/` module so the library keeps zero dependencies, and writes the Cucumber JSON report to `dist/acceptance-cucumber.json`. Its `trace` gate lints the features' tags when `agentik` is on PATH, against the spec store with the spec tool where `SPEC.md` exists and against the repo's ledger with the ledger tool otherwise, and skips where `agentik` is not on PATH.
 
 ## License
 
