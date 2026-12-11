@@ -9,3 +9,6 @@ decisions/archive/*
 CLAUDE.md
 PREFERENCES.md
 preferences/log.jsonl
+SPEC.md
+spec/log.jsonl
+spec/[0-9]*.md
