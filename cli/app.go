@@ -115,10 +115,16 @@ func (a *App) Run(args []string) int {
 			a.printRootHelp(stdout)
 			return exits.OK
 		}
+		if len(verbArgs) > 1 {
+			return a.refuseArgument(stderr, "help", verbArgs[1], exits)
+		}
 		return a.printVerbHelp(stdout, stderr, verbArgs[0], exits)
 	}
 
 	if verb == "version" {
+		if len(verbArgs) > 0 {
+			return a.refuseArgument(stderr, "version", verbArgs[0], exits)
+		}
 		if showHelp {
 			a.printBuiltinVerbHelp(stdout, "version", "Print build and version metadata")
 			return exits.OK
@@ -185,6 +191,13 @@ func (a *App) orderedVerbs() []string {
 	}
 	slices.Sort(keys)
 	return keys
+}
+
+// refuseArgument names the first argument a built-in verb does not read and
+// returns the usage exit code.
+func (a *App) refuseArgument(stderr io.Writer, verb, arg string, exits Exits) int {
+	fmt.Fprintf(stderr, "%s %s: unexpected argument %q\nRun '%s help' for usage.\n", a.name(), verb, arg, a.name())
+	return exits.Usage
 }
 
 func (a *App) runVersion(stdout io.Writer, asJSON bool, exits Exits) int {
