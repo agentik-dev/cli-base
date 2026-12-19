@@ -130,3 +130,101 @@ func TestAppDispatchHelpVersionAndJSONParity(t *testing.T) {
 		t.Fatalf("unknown verb code=%d err=%q", code, errOut.String())
 	}
 }
+
+// runBuiltin runs args on an App whose one verb, "status", fails the test when
+// it runs, and returns the exit code and both streams.
+func runBuiltin(t *testing.T, exits Exits, args ...string) (code int, stdout, stderr string) {
+	t.Helper()
+	var out, errOut bytes.Buffer
+	app := &App{
+		Name:   "demo",
+		Exits:  exits,
+		Stdout: &out,
+		Stderr: &errOut,
+		Getenv: func(string) string { return "" },
+		Verbs: map[string]VerbSpec{
+			"status": {
+				Summary: "Check node health",
+				Run: func(*Context, []string) int {
+					t.Errorf("%q ran the status verb", args)
+					return ExitFail
+				},
+			},
+		},
+	}
+	code = app.Run(args)
+	return code, out.String(), errOut.String()
+}
+
+// Statement 1.2: a usage error exits 2, from the built-in verbs too.
+func TestBuiltinVerbsRefuseArgumentsTheyDoNotRead(t *testing.T) {
+	cases := []struct {
+		args []string
+		verb string
+		arg  string
+	}{
+		{[]string{"version", "--nope"}, "version", "--nope"},
+		{[]string{"version", "extra"}, "version", "extra"},
+		{[]string{"version", "extra", "more"}, "version", "extra"},
+		{[]string{"version", "--json", "extra"}, "version", "extra"},
+		{[]string{"--json", "version", "--nope"}, "version", "--nope"},
+		{[]string{"version", "--nope", "--help"}, "version", "--nope"},
+		{[]string{"--version", "version", "extra"}, "version", "extra"},
+		{[]string{"version", "--", "--json"}, "version", "--"},
+		{[]string{"help", "status", "extra"}, "help", "extra"},
+		{[]string{"help", "status", "--nope"}, "help", "--nope"},
+		{[]string{"help", "version", "extra"}, "help", "extra"},
+		{[]string{"help", "status", "extra", "--help"}, "help", "extra"},
+	}
+	tables := []struct {
+		name  string
+		exits Exits
+		want  int
+	}{
+		{"default exits", Exits{}, ExitUsage},
+		{"usage 64", Exits{Usage: 64}, 64},
+	}
+	for _, table := range tables {
+		for _, c := range cases {
+			t.Run(table.name+"/"+strings.Join(c.args, " "), func(t *testing.T) {
+				code, stdout, stderr := runBuiltin(t, table.exits, c.args...)
+				if code != table.want {
+					t.Errorf("exit code = %d, want %d", code, table.want)
+				}
+				if stdout != "" {
+					t.Errorf("stdout = %q, want it empty", stdout)
+				}
+				want := "demo " + c.verb + ": unexpected argument \"" + c.arg + "\"\nRun 'demo help' for usage.\n"
+				if stderr != want {
+					t.Errorf("stderr = %q, want %q", stderr, want)
+				}
+			})
+		}
+	}
+}
+
+// Statement 1.3: help and version answer without running a verb's handler.
+func TestBuiltinVerbsAnswerTheCallsTheyRead(t *testing.T) {
+	cases := []struct {
+		args []string
+		want string
+	}{
+		{[]string{"version"}, "demo dev ("},
+		{[]string{"--version"}, "demo dev ("},
+		{[]string{"version", "--plain"}, "demo dev ("},
+		{[]string{"version", "--json"}, `"schema": "demo-version/v1"`},
+		{[]string{"version", "--help"}, "demo version [flags]"},
+		{[]string{"help"}, "Global Flags:"},
+		{[]string{"help", "--help"}, "Global Flags:"},
+		{[]string{"help", "status"}, "demo status: Check node health"},
+		{[]string{"help", "version"}, "demo version [flags]"},
+	}
+	for _, c := range cases {
+		t.Run(strings.Join(c.args, " "), func(t *testing.T) {
+			code, stdout, stderr := runBuiltin(t, Exits{Usage: 64}, c.args...)
+			if code != ExitOK || stderr != "" || !strings.Contains(stdout, c.want) {
+				t.Errorf("code = %d, stdout = %q, stderr = %q, want 0 and stdout holding %q", code, stdout, stderr, c.want)
+			}
+		})
+	}
+}
